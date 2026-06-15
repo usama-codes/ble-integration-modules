@@ -47,7 +47,18 @@ public class PillBoxProtocol {
     }
 
     public static List<Integer> buildSyncTime() {
-        long ts = System.currentTimeMillis() / 1000;
+        // The device expects a Unix timestamp that, if parsed as UTC, corresponds to the local time.
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        java.util.Calendar localUtc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        localUtc.set(
+            now.get(java.util.Calendar.YEAR),
+            now.get(java.util.Calendar.MONTH),
+            now.get(java.util.Calendar.DAY_OF_MONTH),
+            now.get(java.util.Calendar.HOUR_OF_DAY),
+            now.get(java.util.Calendar.MINUTE),
+            now.get(java.util.Calendar.SECOND)
+        );
+        long ts = localUtc.getTimeInMillis() / 1000;
         List<Integer> data = new ArrayList<>();
         data.add((int) ((ts >> 24) & 0xFF));
         data.add((int) ((ts >> 16) & 0xFF));

@@ -94,6 +94,7 @@ public class MainActivity extends AppCompatActivity implements AndroidBleService
     private long lastDisplayedSpO2Time = 0;
 
     private final List<Integer> rxBuffer = new ArrayList<>();
+    private Runnable pendingAlarmCommitRunnable;
 
 
 
@@ -455,31 +456,34 @@ public class MainActivity extends AppCompatActivity implements AndroidBleService
             if (alarmTimeLocal.before(localNow)) {
                 alarmTimeLocal.add(java.util.Calendar.DAY_OF_YEAR, 1);
             }
+            // Local calculations
+            int secondsSinceMidnightLocal = (alarmTimeLocal.get(java.util.Calendar.HOUR_OF_DAY) * 3600) + 
+                                           (alarmTimeLocal.get(java.util.Calendar.MINUTE) * 60);
 
-            // CST (GMT+8) calculations
-            java.util.Calendar calUtc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
-            calUtc.setTimeInMillis(alarmTimeLocal.getTimeInMillis());
-            calUtc.add(java.util.Calendar.HOUR_OF_DAY, 8);
-
-            int secondsSinceMidnightCst = (calUtc.get(java.util.Calendar.HOUR_OF_DAY) * 3600) + 
-                                          (calUtc.get(java.util.Calendar.MINUTE) * 60);
-
-            appendLog(String.format(Locale.getDefault(), "Scheduling Alarm slot %d for %02d:%02d in CST timezone (CST: %02d:%02d, seconds: %d).", 
-                slot, hour, minute, calUtc.get(java.util.Calendar.HOUR_OF_DAY), calUtc.get(java.util.Calendar.MINUTE), secondsSinceMidnightCst));
+            appendLog(String.format(Locale.getDefault(), "Scheduling Alarm slot %d for %02d:%02d in Local time (seconds: %d).", 
+                slot, hour, minute, secondsSinceMidnightLocal));
             
             // Step 1: Prep write (ring pattern = 0)
-            List<Integer> packet1 = PillBoxProtocol.buildSetAlarm(slot, true, 0x01, 0x00, secondsSinceMidnightCst, 0x00);
+            List<Integer> packet1 = PillBoxProtocol.buildSetAlarm(slot, true, 0x01, 0x00, secondsSinceMidnightLocal, 0x00);
             bleService.write(packet1);
             appendLog("📤 TX (Set Alarm Prep)");
 
-            // Step 2: Commit write after 300ms delay
-            handler.postDelayed(() -> {
+            // Create the commit runnable (Step 2)
+            pendingAlarmCommitRunnable = () -> {
                 if (connected) {
-                    List<Integer> packet2 = PillBoxProtocol.buildSetAlarm(slot, true, 0x01, 0x00, secondsSinceMidnightCst, 0x7F);
+                    List<Integer> packet2 = PillBoxProtocol.buildSetAlarm(slot, true, 0x01, 0x00, secondsSinceMidnightLocal, 0x7F);
                     bleService.write(packet2);
                     appendLog("📤 TX (Set Alarm Commit)");
                 }
-            }, 300);
+            };
+
+            // Post a fallback delay of 1200ms in case we don't get the notify
+            handler.postDelayed(() -> {
+                if (pendingAlarmCommitRunnable != null) {
+                    pendingAlarmCommitRunnable.run();
+                    pendingAlarmCommitRunnable = null;
+                }
+            }, 1200);
 
         } catch (NumberFormatException e) {
             Toast.makeText(this, "Please enter hour and minute values", Toast.LENGTH_SHORT).show();
@@ -510,6 +514,16 @@ public class MainActivity extends AppCompatActivity implements AndroidBleService
             int status = data.get(0) & 0xFF;
             String statusStr = status == 0x01 ? "Success" : status == 0x02 ? "Pending" : "Unknown";
             appendLog("🔔 Alarm ACK status: " + statusStr);
+            
+            if (status == 0x02 && pendingAlarmCommitRunnable != null) {
+                // Execute immediately after 50ms safety delay
+                handler.postDelayed(() -> {
+                    if (pendingAlarmCommitRunnable != null) {
+                        pendingAlarmCommitRunnable.run();
+                        pendingAlarmCommitRunnable = null;
+                    }
+                }, 50);
+            }
         } else if (cmdId == 0x32) { // Alarm Status Response
             StringBuilder sb = new StringBuilder();
             for (int b : data) {

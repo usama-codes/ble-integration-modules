@@ -620,25 +620,16 @@ class _BluetoothScannerViewState extends State<BluetoothScannerView> {
       minute,
     );
 
-    // If target time is in the past, schedule for tomorrow
-    if (alarmTimeLocal.isBefore(localNow)) {
-      alarmTimeLocal = alarmTimeLocal.add(const Duration(days: 1));
-    }
-
-    // 2. Convert to China Standard Time (GMT+8) timezone-agnostically
-    final alarmTimeUtc = alarmTimeLocal.toUtc();
-    final alarmTimeCst = alarmTimeUtc.add(const Duration(hours: 8));
-
-    // 3. Calculate seconds since midnight in CST
+    // The device expects the alarm time in CST (GMT+8) seconds since midnight.
+    final alarmTimeCst = alarmTimeLocal.toUtc().add(const Duration(hours: 8));
     final secondsSinceMidnightCst = (alarmTimeCst.hour * 3600) + (alarmTimeCst.minute * 60);
 
     vm.setAlarm(
       slot: _selectedAlarmSlot,
       enabled: true,
-      repeatMode: 0x01,      // once (per snoop log)
-      dayOfWeekMask: 0x00,   // today only (per snoop log)
-      timeSecondsSinceMidnightCst: secondsSinceMidnightCst,
-      ringPattern: 0x7F,     // enable ring (Step 2 commit is 0x7F)
+      repeatMode: 0x01,      // once
+      timeSecondsSinceMidnightCst: secondsSinceMidnightCst, 
+      ringPattern: 0x7F,     // everyday / enable ring
     );
   }
 

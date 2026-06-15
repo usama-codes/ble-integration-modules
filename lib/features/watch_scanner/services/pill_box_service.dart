@@ -118,10 +118,11 @@ class PillBoxProtocolService {
     // Expected: 07 01 03 F5
   }
 
-  /// Sync Time — sends current Unix timestamp (little-endian, 4 bytes)
+  /// Sync Time — sends REAL UTC Unix timestamp (big-endian, 4 bytes)
   List<int> buildSyncTime([DateTime? time]) {
     final now = time ?? DateTime.now();
-    final ts = now.millisecondsSinceEpoch ~/ 1000;
+    // The device operates in CST (GMT+8) internally, so we MUST send real UTC.
+    final ts = now.toUtc().millisecondsSinceEpoch ~/ 1000;
     final data = [
       (ts >> 24) & 0xFF,
       (ts >> 16) & 0xFF,
@@ -142,7 +143,6 @@ class PillBoxProtocolService {
     required int slot,
     required bool enabled,
     required int repeatMode,
-    required int dayOfWeekMask,
     required int timeSecondsSinceMidnightCst,
     required int ringPattern,
   }) {
@@ -150,7 +150,7 @@ class PillBoxProtocolService {
       slot,
       enabled ? 0x01 : 0x00,
       repeatMode,
-      dayOfWeekMask,
+      (timeSecondsSinceMidnightCst >> 16) & 0xFF,
       (timeSecondsSinceMidnightCst >> 8) & 0xFF,
       timeSecondsSinceMidnightCst & 0xFF,
       ringPattern,

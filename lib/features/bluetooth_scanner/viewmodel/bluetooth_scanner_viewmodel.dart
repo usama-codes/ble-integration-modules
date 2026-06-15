@@ -31,6 +31,7 @@ class BluetoothScannerViewModel extends ChangeNotifier {
   PillBoxDeviceInfo? _pillBoxInfo;
   List<int>? _alarmRawData;
   AlarmAckStatus? _lastAlarmAck;
+  Completer<void>? _alarmPendingCompleter;
 
   // Temperature Sensor data
   double? _temperatureCelsius;
@@ -280,6 +281,11 @@ class BluetoothScannerViewModel extends ChangeNotifier {
 
     _alarmAckSub = _bleService.pillBoxProtocol.alarmAckStream.listen((status) {
       _lastAlarmAck = status;
+      if (status == AlarmAckStatus.pending) {
+        if (_alarmPendingCompleter != null && !_alarmPendingCompleter!.isCompleted) {
+          _alarmPendingCompleter!.complete();
+        }
+      }
       final time = _timestamp();
       final label = status == AlarmAckStatus.success ? "✅ Success" :
                     status == AlarmAckStatus.pending ? "⏳ Writing..." : "❓ Unknown";
@@ -396,35 +402,55 @@ class BluetoothScannerViewModel extends ChangeNotifier {
     required int slot,
     required bool enabled,
     required int repeatMode,
-    required int dayOfWeekMask,
     required int timeSecondsSinceMidnightCst,
     required int ringPattern,
   }) async {
-    if (!_isConnected) return;
+    _bleService.log("setAlarm called: slot=$slot, enabled=$enabled, timeSeconds=$timeSecondsSinceMidnightCst, ringPattern=$ringPattern");
+    if (!_isConnected) {
+      _bleService.log("Error: not connected");
+      return;
+    }
+    if (_bleService.writeCharacteristic == null) {
+      _bleService.log("Error: writeCharacteristic is null");
+      return;
+    }
+    
+    _alarmPendingCompleter = Completer<void>();
     
     // Step 1: Write with ringPattern = 0x00 (initial prep/write to flash)
     final packet1 = _bleService.pillBoxProtocol.buildSetAlarm(
       slot: slot,
       enabled: enabled,
       repeatMode: repeatMode,
-      dayOfWeekMask: dayOfWeekMask,
       timeSecondsSinceMidnightCst: timeSecondsSinceMidnightCst,
       ringPattern: 0x00,
     );
+    _bleService.log("Sending Alarm Prep packet: ${packet1.map((b) => b.toRadixString(16).padLeft(2, '0').toUpperCase()).join(' ')}");
     await _bleService.sendPillBoxCommand(packet1, "Set Alarm Prep (slot $slot)");
     
-    // Wait for the flash write/pending state
-    await Future.delayed(const Duration(milliseconds: 300));
+    // Wait for the flash write/pending state (normally takes ~960ms)
+    try {
+      _bleService.log("Waiting for alarm pending ACK...");
+      await _alarmPendingCompleter!.future.timeout(const Duration(milliseconds: 1500));
+      _bleService.log("Alarm pending ACK received!");
+    } catch (_) {
+      _bleService.log("Timeout waiting for alarm pending ACK, proceeding anyway");
+    } finally {
+      _alarmPendingCompleter = null;
+    }
+    
+    // Tiny extra delay for safety
+    await Future.delayed(const Duration(milliseconds: 50));
     
     // Step 2: Write with final ringPattern (commit)
     final packet2 = _bleService.pillBoxProtocol.buildSetAlarm(
       slot: slot,
       enabled: enabled,
       repeatMode: repeatMode,
-      dayOfWeekMask: dayOfWeekMask,
       timeSecondsSinceMidnightCst: timeSecondsSinceMidnightCst,
       ringPattern: ringPattern,
     );
+    _bleService.log("Sending Alarm Commit packet: ${packet2.map((b) => b.toRadixString(16).padLeft(2, '0').toUpperCase()).join(' ')}");
     await _bleService.sendPillBoxCommand(packet2, "Set Alarm Commit (slot $slot)");
   }
 
