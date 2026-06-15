@@ -1,0 +1,59 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# VS Code related
+.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android build artifacts
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Android native Java project specific gradle/build rules
+.gradle/
+android_native_java/.gradle/
+android_native_java/build/
+android_native_java/*/build/
+android_native_java/local.properties
+android_native_java/.idea/
+android_native_java/*.iml
+android_native_java/*/*.iml
+android_native_java/captures/
+.cxx/
+android_native_java/*/.cxx/
+*.apk
+
+hci/

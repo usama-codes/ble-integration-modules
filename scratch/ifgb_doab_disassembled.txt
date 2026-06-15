@@ -1,0 +1,85 @@
+Compiled from "SourceFile"
+public final class doad.ifgb$doab {
+  private final byte[] doa;
+
+  private int doab;
+
+  private byte doac;
+
+  private int doad;
+
+  private int doae;
+
+  private byte[] doaf;
+
+  public doad.ifgb$doab(byte[]);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: aload_0
+       3: aload_1
+       4: aload_0
+       5: aload_1
+       6: aload_0
+       7: aload_1
+       8: aload_0
+       9: aload_1
+      10: aload_0
+      11: aload_1
+      12: aload_0
+      13: aload_1
+      14: ldc           #22                 // String bytes
+      16: invokestatic  #28                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+      19: invokespecial #31                 // Method java/lang/Object."<init>":()V
+      22: putfield      #33                 // Field doa:[B
+      25: iconst_1
+      26: baload
+      27: invokestatic  #38                 // Method doaj/doac.doa:(B)I
+      30: putfield      #40                 // Field doab:I
+      33: iconst_3
+      34: baload
+      35: putfield      #42                 // Field doac:B
+      38: iconst_4
+      39: baload
+      40: invokestatic  #38                 // Method doaj/doac.doa:(B)I
+      43: putfield      #44                 // Field doad:I
+      46: iconst_5
+      47: bipush        7
+      49: invokestatic  #50                 // Method kotlin/collections/ArraysKt.copyOfRange:([BII)[B
+      52: invokestatic  #56                 // Method doaj/doab.doai:([B)I
+      55: dup
+      56: istore_0
+      57: putfield      #58                 // Field doae:I
+      60: iload_0
+      61: bipush        7
+      63: iadd
+      64: bipush        7
+      66: swap
+      67: invokestatic  #50                 // Method kotlin/collections/ArraysKt.copyOfRange:([BII)[B
+      70: putfield      #60                 // Field doaf:[B
+      73: return
+
+  public final byte[] doa();
+    Code:
+       0: aload_0
+       1: getfield      #33                 // Field doa:[B
+       4: areturn
+
+  public final int doab();
+    Code:
+       0: aload_0
+       1: getfield      #40                 // Field doab:I
+       4: ireturn
+
+  public final byte doad();
+    Code:
+       0: aload_0
+       1: getfield      #42                 // Field doac:B
+       4: ireturn
+
+  public final byte[] doac();
+    Code:
+       0: aload_0
+       1: getfield      #60                 // Field doaf:[B
+       4: areturn
+}
