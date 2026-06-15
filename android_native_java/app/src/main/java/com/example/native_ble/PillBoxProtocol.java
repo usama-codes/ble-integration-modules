@@ -47,18 +47,9 @@ public class PillBoxProtocol {
     }
 
     public static List<Integer> buildSyncTime() {
-        // The device expects a Unix timestamp that, if parsed as UTC, corresponds to the local time.
-        java.util.Calendar now = java.util.Calendar.getInstance();
-        java.util.Calendar localUtc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
-        localUtc.set(
-            now.get(java.util.Calendar.YEAR),
-            now.get(java.util.Calendar.MONTH),
-            now.get(java.util.Calendar.DAY_OF_MONTH),
-            now.get(java.util.Calendar.HOUR_OF_DAY),
-            now.get(java.util.Calendar.MINUTE),
-            now.get(java.util.Calendar.SECOND)
-        );
-        long ts = localUtc.getTimeInMillis() / 1000;
+        // The device operates in CST (GMT+8) internally, so we MUST send real UTC.
+        java.util.Calendar now = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        long ts = now.getTimeInMillis() / 1000;
         List<Integer> data = new ArrayList<>();
         data.add((int) ((ts >> 24) & 0xFF));
         data.add((int) ((ts >> 16) & 0xFF));
@@ -71,14 +62,14 @@ public class PillBoxProtocol {
         return buildPacket(CMD_GET_ALARM_STATUS, Collections.emptyList());
     }
 
-    public static List<Integer> buildSetAlarm(int slot, boolean enabled, int repeatMode, int dayOfWeekMask, int timeSec, int ringPattern) {
+    public static List<Integer> buildSetAlarm(int slot, boolean enabled, int repeatMode, int timeSecondsSinceMidnightCst, int ringPattern) {
         List<Integer> data = new ArrayList<>();
         data.add(slot);
         data.add(enabled ? 0x01 : 0x00);
         data.add(repeatMode);
-        data.add(dayOfWeekMask);
-        data.add((timeSec >> 8) & 0xFF);
-        data.add(timeSec & 0xFF);
+        data.add((timeSecondsSinceMidnightCst >> 16) & 0xFF);
+        data.add((timeSecondsSinceMidnightCst >> 8) & 0xFF);
+        data.add(timeSecondsSinceMidnightCst & 0xFF);
         data.add(ringPattern);
         return buildPacket(CMD_SET_ALARM, data);
     }

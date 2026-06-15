@@ -456,22 +456,27 @@ public class MainActivity extends AppCompatActivity implements AndroidBleService
             if (alarmTimeLocal.before(localNow)) {
                 alarmTimeLocal.add(java.util.Calendar.DAY_OF_YEAR, 1);
             }
-            // Local calculations
-            int secondsSinceMidnightLocal = (alarmTimeLocal.get(java.util.Calendar.HOUR_OF_DAY) * 3600) + 
-                                           (alarmTimeLocal.get(java.util.Calendar.MINUTE) * 60);
+            
+            // The device expects the alarm time in CST (GMT+8) seconds since midnight.
+            java.util.Calendar alarmTimeCst = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+            alarmTimeCst.setTimeInMillis(alarmTimeLocal.getTimeInMillis());
+            alarmTimeCst.add(java.util.Calendar.HOUR_OF_DAY, 8); // Add 8 hours to UTC
 
-            appendLog(String.format(Locale.getDefault(), "Scheduling Alarm slot %d for %02d:%02d in Local time (seconds: %d).", 
-                slot, hour, minute, secondsSinceMidnightLocal));
+            int secondsSinceMidnightCst = (alarmTimeCst.get(java.util.Calendar.HOUR_OF_DAY) * 3600) + 
+                                           (alarmTimeCst.get(java.util.Calendar.MINUTE) * 60);
+
+            appendLog(String.format(Locale.getDefault(), "Scheduling Alarm slot %d for %02d:%02d in CST time (seconds: %d).", 
+                slot, hour, minute, secondsSinceMidnightCst));
             
             // Step 1: Prep write (ring pattern = 0)
-            List<Integer> packet1 = PillBoxProtocol.buildSetAlarm(slot, true, 0x01, 0x00, secondsSinceMidnightLocal, 0x00);
+            List<Integer> packet1 = PillBoxProtocol.buildSetAlarm(slot, true, 0x01, secondsSinceMidnightCst, 0x00);
             bleService.write(packet1);
             appendLog("📤 TX (Set Alarm Prep)");
 
             // Create the commit runnable (Step 2)
             pendingAlarmCommitRunnable = () -> {
                 if (connected) {
-                    List<Integer> packet2 = PillBoxProtocol.buildSetAlarm(slot, true, 0x01, 0x00, secondsSinceMidnightLocal, 0x7F);
+                    List<Integer> packet2 = PillBoxProtocol.buildSetAlarm(slot, true, 0x01, secondsSinceMidnightCst, 0x7F);
                     bleService.write(packet2);
                     appendLog("📤 TX (Set Alarm Commit)");
                 }
