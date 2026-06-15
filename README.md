@@ -43,19 +43,5 @@ cd android_native_java
 # Build and install debug APK onto connected device
 ./gradlew installDebug
 ```
-
-### 3. Java Desktop App
-Requires **Java 11+ (Maven)** and **Python 3 with `bleak`**:
-```bash
-# Install Python BLE bridge dependencies
-pip install bleak
-
-# Build and run the desktop JVM application
-cd java_desktop
-mvn clean compile exec:java -Dexec.mainClass="com.example.desktop.App"
-```
-
----
-
 ## 🔒 License
 Private / Proprietary. All rights reserved.
